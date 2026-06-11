@@ -45,7 +45,7 @@ describe("TodoController.createTodo", () => {
         const errorMessage = { message: "Done property missing" }
         TodoModel.create.mockRejectedValue(errorMessage)
         await TodoController.createTodo(req, res, next)
-        expect(next).toBeCalledWith(errorMessage)
+        expect(next).toHaveBeenCalledWith(errorMessage)
     })
 })
 
@@ -54,7 +54,7 @@ describe("TodoController.getTodos", () => {
         expect(typeof TodoController.getTodos).toBe("function");
 
     })
-    it("should call TodoModel.find({})", () => {
+    it("should call TodoModel.find({})", async () => {
         await TodoController.getTodos(req, res, next)
         expect(TodoModel.find).toHaveBeenCalledWith({});
     })
@@ -69,7 +69,7 @@ describe("TodoController.getTodos", () => {
         const errorMessage = { message: "Error finding todos" }
         TodoModel.find.mockRejectedValue(errorMessage)
         await TodoController.getTodos(req, res, next)
-        expect(next).toBeCalledWith(errorMessage)
+        expect(next).toHaveBeenCalledWith(errorMessage)
     })
 })
 
@@ -81,7 +81,7 @@ describe("TodoController.getTodoById", () => {
     it("should call TodoModel.findById with route parameters", async () => {
         req.params.todoId ="65a7cfdbfa5eba9bcd3e1325"
         await TodoController.getTodoById(req, res, next)
-        expect(TodoModel.findById).toBeCalledWith("65a7cfdbfa5eba9bcd3e1325")
+        expect(TodoModel.findById).toHaveBeenCalledWith("65a7cfdbfa5eba9bcd3e1325")
     })
     it("should retuen json body and response code 200", async () => {
         TodoModel.findById.mockReturnValue(newTodo)
@@ -92,7 +92,7 @@ describe("TodoController.getTodoById", () => {
     })
     it("should do error handling", async () => {
         const errorMessage = { message: "error finding todoModel" }
-        const rejectPromise = Promise.reject(errorMessage)
+        const rejectedPromise = Promise.reject(errorMessage)
         TodoModel.findById.mockReturnValue(rejectedPromise)
         await TodoController.getTodoById(req, res, next)
         expect(next).toHaveBeenCalledWith(errorMessage)
@@ -112,10 +112,14 @@ describe("TodoController.updateTodo", () => {
         req.params.todoId = todoId
         req.body = { title: "updated title", done: true }
         await TodoController.updateTodo(req, res, next)
-        expect(TodoModel.findByIdAndUpdate).toHaveBeenCalledWith(todoId, {
-            new: true,
-            useFindAndModify: false
-        })
+        expect(TodoModel.findByIdAndUpdate).toHaveBeenCalledWith(
+            todoId,
+            req.body,
+            { 
+                new: true, 
+                useFindAndModify: false 
+            }
+        )
     })
     it("should return a response with json data and http code 200", async () => {
         req.params.todoId = todoId
@@ -136,6 +140,38 @@ describe("TodoController.updateTodo", () => {
     it("should return 404 when item to update doesnt exist", async () => {
         TodoModel.findByIdAndUpdate.mockReturnValue(null)
         await TodoController.updateTodo(req, res, next)
+        expect(res.statusCode).toBe(404)
+        expect(res._isEndCalled()).toBeTruthy()
+    })
+})
+
+describe("TodoController.deleteTodo", () => {
+    it("should have a deleteTodo function", () => {
+        expect(typeof TodoController.deleteTodo).toBe("function")
+    })
+    it("should call TodoModel.findByIdAndDelete with correct id", async () => {
+        req.params.todoId = todoId
+        await TodoController.deleteTodo(req, res, next)
+        expect(TodoModel.findByIdAndDelete).toHaveBeenCalledWith(todoId)
+    })
+    it("should return a response with json data and http code 200", async () => {
+        req.params.todoId = todoId
+        TodoModel.findByIdAndDelete.mockReturnValue(newTodo)
+        await TodoController.deleteTodo(req, res, next)
+        expect(res.statusCode).toBe(200)
+        expect(res._getJSONData()).toStrictEqual(newTodo)
+        expect(res._isEndCalled()).toBeTruthy()
+    })
+    it("should handle errors", async () => {
+        const errorMessage = { message: "error deleting todoModel" }
+        const rejectedPromise = Promise.reject(errorMessage)
+        TodoModel.findByIdAndDelete.mockReturnValue(rejectedPromise)
+        await TodoController.deleteTodo(req, res, next)
+        expect(next).toHaveBeenCalledWith(errorMessage)
+    })
+    it("should return 404 when item to delete doesnt exist", async () => {
+        TodoModel.findByIdAndDelete.mockReturnValue(null)
+        await TodoController.deleteTodo(req, res, next)
         expect(res.statusCode).toBe(404)
         expect(res._isEndCalled()).toBeTruthy()
     })

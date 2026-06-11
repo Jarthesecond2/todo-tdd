@@ -3,8 +3,7 @@ const mongoose = require('mongoose');
 async function connect() {
     try {
         await mongoose.connect(
-            'mongodb://user:password@localhost:27017/tests',
-            { useNewUrlParser: true }
+            'mongodb://user:password@localhost:27017/tests'
         );
     } catch (error) {
         console.error('Error connecting to MongoDB:', error);
