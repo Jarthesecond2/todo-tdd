@@ -7,6 +7,10 @@ const allTodos = require('../mock-data/all-todos.json')
 TodoModel.create = jest.fn()
 TodoModel.find = jest.fn()
 TodoModel.findById = jest.fn()
+TodoModel.findByIdAndUpdate = jest.fn()
+TodoModel.findByIdAndDelete = jest.fn()
+
+const todoId = "65a7cfdbfa5eba9bcd3e1325"
 
 let req, res, next
 beforeEach(() => {
@@ -100,3 +104,40 @@ describe("TodoController.getTodoById", () => {
         expect(res._isEndCalled()).toBeTruthy()
     })
 })
+describe("TodoController.updateTodo", () => {
+    it("should have an updateTodo function", () => {
+        expect(typeof TodoController.updateTodo).toBe("function")
+    })
+    it("should update with TodoModel.findByIdAndUpdate", async () => {
+        req.params.todoId = todoId
+        req.body = { title: "updated title", done: true }
+        await TodoController.updateTodo(req, res, next)
+        expect(TodoModel.findByIdAndUpdate).toHaveBeenCalledWith(todoId, {
+            new: true,
+            useFindAndModify: false
+        })
+    })
+    it("should return a response with json data and http code 200", async () => {
+        req.params.todoId = todoId
+        req.body = newTodo
+        TodoModel.findByIdAndUpdate.mockReturnValue(newTodo)
+        await TodoController.updateTodo(req, res, next)
+        expect(res.statusCode).toBe(200)
+        expect(res._getJSONData()).toStrictEqual(newTodo)
+        expect(res._isEndCalled()).toBeTruthy()
+    })
+    it("should handle errors", async () => {
+        const errorMessage = { message: "error updating todoModel" }
+        const rejectedPromise = Promise.reject(errorMessage)
+        TodoModel.findByIdAndUpdate.mockReturnValue(rejectedPromise)
+        await TodoController.updateTodo(req, res, next)
+        expect(next).toHaveBeenCalledWith(errorMessage)
+    })
+    it("should return 404 when item to update doesnt exist", async () => {
+        TodoModel.findByIdAndUpdate.mockReturnValue(null)
+        await TodoController.updateTodo(req, res, next)
+        expect(res.statusCode).toBe(404)
+        expect(res._isEndCalled()).toBeTruthy()
+    })
+})
+

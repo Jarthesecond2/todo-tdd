@@ -4,7 +4,12 @@ const newTodo = require('../mock-data/new-todo.json')
 
 const endpointUrl = "/todos/"
 
-let firstTodo
+let firstTodo, newTodoId
+const testData = {
+    title: "Make integration test for PUT",
+    done: true
+}
+const nonExistingTodoId = "65ae6744d170d5d0137h1"
 
 describe(endpointUrl, () => {
     it("POST " + endpointUrl, async () => {
@@ -14,6 +19,7 @@ describe(endpointUrl, () => {
         expect(response.statusCode).toBe(201)
         expect(response.body.title).toBe(newTodo.title)
         expect(response.body.done).toBe(newTodo.done)
+        newTodoId = response.body._id
     })
     it(
         "should return error 500 on malformed data with POST " + endpointUrl, async () => {
@@ -42,5 +48,23 @@ describe(endpointUrl, () => {
         const response = await request(app)
         .get(endpointUrl + "65ae6744d170d5d0137h1")
         expect(response.accepted.statusCode).toBe(404)
+    })
+    it("PUT " + endpointUrl, async () => {
+        const testData = {
+            title: "Make integration test for PUT",
+            done: true
+        }
+        const response = await request(app)
+            .put(endpointUrl + newTodoId)
+            .send(testData)
+        expect(response.statusCode).toBe(200)
+        expect(response.body.title).toBe(testData.title)
+        expect(response.body.done).toBe(testData.done)
+    })
+    it("should return 404 on PUT " + endpointUrl, async () => {
+        const res = await request(app)
+            .put(endpointUrl + nonExistingTodoId)
+            .send(testData)
+        expect(res.statusCode).toBe(404)
     })
 })
